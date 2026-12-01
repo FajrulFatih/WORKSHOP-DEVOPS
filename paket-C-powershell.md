@@ -50,10 +50,19 @@ docker compose exec -T postgres-db psql --username "$env:FLUENTBIT_DB_USER" --db
 
 #### B. Jelaskan
 
+![c3a.png](uploads/paket-C/c3a.png)
+
+<sub>Terminal kamu (24 Nov): cat fluent-bit.conf, bagian [OUTPUT] pgsql</sub>
+
 - **[1]** Output `pgsql`: kirim log ke PostgreSQL.
 - **[2]** `Host postgres-db`: nama service, karena Fluent Bit dan PostgreSQL ada di network Compose yang sama.
 - **[3]** Login sebagai `${FLUENTBIT_DB_USER}` = `fluentbit_user` (dari `.env`).
 - **[4]** `Table fluentbit`, tanpa menyebut schema `logs`.
+
+![c3b.png](uploads/paket-C/c3b.png)
+
+<sub>Terminal kamu (24 Nov): SHOW search_path sebagai fluentbit_user</sub>
+
 - **[5]** `search_path` untuk `fluentbit_user` = `logs, public`. Jadi waktu Fluent Bit menulis ke tabel bernama `fluentbit`, PostgreSQL mencarinya **di schema `logs` dulu**.
 
 > 🔑 **Kata kunci:** `Table fluentbit` (tanpa schema) → login `fluentbit_user` → `search_path logs, public` (dari init script) → masuk `logs.fluentbit`
@@ -88,6 +97,10 @@ docker run --rm --log-driver fluentd --log-opt fluentd-address=127.0.0.1:24224 -
 Start-Sleep -Seconds 5
 docker compose exec -T postgres-db psql --username "$env:POSTGRES_USER" --dbname "$env:POSTGRES_DB" --command "SELECT count(*) FROM logs.fluentbit WHERE data::text ILIKE '%CANARY-BEFORE%';"
 ```
+
+![c8a.png](uploads/paket-C/c8a.png)
+
+<sub>Terminal kamu (24 Nov): canary BEFORE</sub>
 
 - **[1]** Hasilnya **1**: token sampai ke PostgreSQL (bocor).
 
@@ -127,6 +140,18 @@ if ($LASTEXITCODE -eq 0) { docker compose up -d --force-recreate fluent-bit }
 docker compose logs --tail 20 fluent-bit
 ```
 
+![c8b.png](uploads/paket-C/c8b.png)
+
+<sub>Terminal kamu (24 Nov): [FILTER] lua di akhir fluent-bit.conf</sub>
+
+![c8c.png](uploads/paket-C/c8c.png)
+
+<sub>Terminal kamu (24 Nov): volume redact.lua di compose.yaml (1 baris)</sub>
+
+![c8d.png](uploads/paket-C/c8d.png)
+
+<sub>Terminal kamu (24 Nov): Fluent Bit dibuat ulang, tidak ada error lua</sub>
+
 - **[2]** Filter Lua mengganti pola `CANARY-...` menjadi `[REDACTED]` **sebelum** data diteruskan ke output. File Lua dipasang lewat volume, lalu Fluent Bit dibuat ulang tanpa error, koneksi `pgsql` OK.
 
 > ⚠️ Jalankan blok penggantian `compose.yaml` **sekali saja**. `Select-String` harus menampilkan satu baris volume baru. Log Fluent Bit tidak boleh berisi error lua.
@@ -139,6 +164,10 @@ Start-Sleep -Seconds 5
 docker compose exec -T postgres-db psql --username "$env:POSTGRES_USER" --dbname "$env:POSTGRES_DB" --command "SELECT count(*) FROM logs.fluentbit WHERE data::text ILIKE '%CANARY-AFTER%';"
 docker compose exec -T postgres-db psql --username "$env:POSTGRES_USER" --dbname "$env:POSTGRES_DB" --command "SELECT time, data->>'log' FROM logs.fluentbit WHERE tag='docker.canary-generator' ORDER BY time;"
 ```
+
+![c8e.png](uploads/paket-C/c8e.png)
+
+<sub>Terminal kamu (24 Nov): canary AFTER</sub>
 
 - **[3]** `CANARY-AFTER` hasilnya **0**, dan baris terbaru berisi `[REDACTED]`. Nilai sebelum dan sesudah sengaja dibedakan supaya tidak tertukar dengan data lama.
 
@@ -155,6 +184,10 @@ Remove-Item fluent-bit/redact.lua
 docker compose up -d --force-recreate fluent-bit
 (Select-String -Path compose.yaml, fluent-bit/fluent-bit.conf -Pattern "redact").Count
 ```
+
+![c8f.png](uploads/paket-C/c8f.png)
+
+<sub>Terminal kamu (24 Nov): lab dikembalikan, redact = 0</sub>
 
 - **[4]** Lab dikembalikan seperti semula: tidak ada lagi `redact` di kedua file (`Count` = 0).
 
@@ -183,6 +216,14 @@ rate(node_cpu_seconds_total{mode="idle"}[5m])
 > 📘 **Sumber perintah:** cheatsheet Bab 7, **Kotak Perintah D — Query PromQL Dasar**. Rumus rule-nya di **Kotak Script 5 — recording-rules.yml**.
 
 #### B. Yang terlihat dan cara menjelaskannya
+
+![c14a.png](uploads/paket-C/c14a.png)
+
+<sub>Prometheus kamu (24 Nov): node_cpu_seconds_total{mode="idle"}, tab Graph, 1 jam</sub>
+
+![c14b.png](uploads/paket-C/c14b.png)
+
+<sub>Prometheus kamu (24 Nov): rate(...[5m]), tab Graph, 1 jam</sub>
 
 | Grafik | Bentuk | Arti |
 |---|---|---|
@@ -218,13 +259,37 @@ Get-Content grafana/provisioning/dashboards/provider.yml
 
 #### B. Jelaskan
 
+![c18a.png](uploads/paket-C/c18a.png)
+
+<sub>Isi file dari cheatsheet: datasources.yml (bagian Prometheus)</sub>
+
 - **[1]** Datasource **Prometheus Bab 7** dibuat otomatis dari file, dengan **uid tetap `prometheus-bab7`**. Panel dashboard merujuk ke uid ini.
 - **[2]** URL `http://prometheus:9090`: Grafana memanggil Prometheus lewat nama service di network internal.
 - **[3]** `editable: false`: datasource tidak bisa diubah lewat UI.
+
+![c18b.png](uploads/paket-C/c18b.png)
+
+<sub>Isi file dari cheatsheet: provider.yml</sub>
+
 - **[4]** Dashboard dibaca dari **file** dan masuk folder **DevSecOps Lab**.
 - **[5]** `allowUiUpdates: false`: perubahan lewat UI **tidak bisa disimpan**. Perubahan harus lewat file JSON yang ditinjau di version control.
+
+![c18c.png](uploads/paket-C/c18c.png)
+
+<sub>Grafana kamu (Sabtu): dashboard ter-provision di folder DevSecOps Lab</sub>
+
 - **[6]** Hasilnya: dashboard **Bab 7 — Resource Monitoring** sudah ada di folder DevSecOps Lab tanpa dibuat manual.
+
+![c18d.png](uploads/paket-C/c18d.png)
+
+<sub>Grafana kamu (24 Nov): judul panel diubah lewat UI</sub>
+
 - **[7]** Coba ubah judul panel lewat UI (*Edit panel → Title*).
+
+![c18e.png](uploads/paket-C/c18e.png)
+
+<sub>Grafana kamu (24 Nov): hasil klik Save</sub>
+
 - **[8]** Waktu Save, Grafana menolak: *"This dashboard cannot be saved from the Grafana UI because it has been provisioned from another source"*. Perubahan harus lewat file JSON-nya. Lalu klik **Discard**.
 
 **Pengaturan akses Grafana**: login admin dari `.env` (`GRAFANA_ADMIN_USER`/`PASSWORD`), akses anonim dimatikan (`GF_AUTH_ANONYMOUS_ENABLED: "false"`), port hanya `127.0.0.1:3000`.
@@ -260,12 +325,26 @@ docker compose exec -T app-db psql -U "$env:APP_DB_ADMIN_USER" -d "$env:APP_DB_N
 
 #### B. Jelaskan
 
+![c23a.png](uploads/paket-C/c23a.png)
+
+<sub>Terminal kamu (Jumat): transaksi insiden FAILED lalu mode none</sub>
+
 - **[1]** Transaksi insiden: `FAILED`, `VERIFY-TIMEOUT`.
 - **[2]** Mode dikembalikan ke `none`.
+
+![c23b.png](uploads/paket-C/c23b.png)
+
+<sub>Terminal kamu (Jumat): transaksi baru VERIFIED</sub>
+
 - **[3]** Transaksi **baru**: `VERIFIED`. Sistem sudah pulih.
-- **[4]** Kenapa yang `FAILED` tetap `FAILED`? Worker hanya memproses pendaftaran **baru**. `FAILED` adalah status akhir, **sengaja** tidak diproses ulang otomatis supaya tidak ada pemrosesan ulang tanpa kendali.
+
+![c23c.png](uploads/paket-C/c23c.png)
+
+<sub>Terminal kamu (24 Nov): demo-incident → none → demo-normal → query app-db</sub>
+
 - **[5]** Transaksi **terbaru** setelah mode `none`: `VERIFIED`.
 - **[6]** Transaksi insiden tepat di bawahnya **tetap `FAILED`**, `attempt 3`, `VERIFY-TIMEOUT`. Tidak berubah sendiri walaupun sistem sudah pulih.
+- **[4]** Kenapa yang `FAILED` tetap `FAILED`? Worker hanya memproses pendaftaran **baru**. `FAILED` adalah status akhir, **sengaja** tidak diproses ulang otomatis supaya tidak ada pemrosesan ulang tanpa kendali.
 
 **Usulan:**
 - **Retry terkontrol**: batas jumlah percobaan, jeda yang makin panjang (*backoff*), dan **kunci idempotensi**.
