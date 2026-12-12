@@ -42,6 +42,7 @@ Seluruh laporan di bawah ini telah dikonversi secara lengkap ke dalam format Git
 | **05** | [Praktikum 05: Database Service di Docker PostgreSQL & pgAdmin](praktikum-05.md) | Orkestrasi database PostgreSQL 16 Alpine, Web UI pgAdmin 4 otomatis (`servers.json`), skrip otomasi backup database (`backup.sh`), skrip uji restore (`restore-test.sh`). | [`uploads/praktikum-05/`](uploads/praktikum-05/) |
 | **06** | [Praktikum 06: Centralized Logging dengan Fluent Bit dan PostgreSQL](praktikum-06.md) | Centralized logging pipeline: Log stream container -> Fluent Bit collector -> PostgreSQL JSONB storage (`01-init-logging.sh`, `analysis.sql`), uji retensi buffer recovery (`test-buffering.sh`). | [`uploads/praktikum-06/`](uploads/praktikum-06/) |
 | **07** | [Praktikum 07: Monitoring Resource dengan Prometheus, cAdvisor, Node Exporter, dan Grafana](praktikum-07.md) | Full observability monitoring stack: Prometheus time-series scraper, cAdvisor container metrics, Node Exporter host metrics, Grafana dashboard provisioning, unit test rules (`rules.test.yml`), cross-stack Bab 6 bridge (`connect-bab6.sh`). | [`uploads/praktikum-07/`](uploads/praktikum-07/) |
+| **09** | [Praktikum 09: IAM, OIDC, PKCE, dan RBAC dengan Keycloak](praktikum-09.md) | Identity & Access Management dengan Keycloak 26.7.2 + PostgreSQL 17.11, OIDC Authorization Code Flow + PKCE `S256`, enforcement RBAC pada Flask (`viewer`/`admin`), negative testing (`redirect_uri`, PKCE, Direct Grant, `state`), dan hardening container non-root read-only. | [`uploads/praktikum-09/`](uploads/praktikum-09/) |
 | **Proxmox** | [Praktikum Virtualisasi: Konfigurasi Virtualisasi Proxmox VE](praktikum-proxmox.md) | Topologi hierarkis jaringan lab PENS, identifikasi router core RB1100, switch CSS326, subnetting 10 router kelompok MikroTik RB3011, instalasi VM Ubuntu, pembuatan Linux Container (LXC) di Proxmox VE. | [`uploads/praktikum-proxmox/`](uploads/praktikum-proxmox/) |
 
 ---
@@ -58,6 +59,7 @@ laporan-github/
 ├── praktikum-05.md                # Praktikum 05: Database PostgreSQL & pgAdmin
 ├── praktikum-06.md                # Praktikum 06: Centralized Logging Fluent Bit
 ├── praktikum-07.md                # Praktikum 07: Monitoring Prometheus & Grafana
+├── praktikum-09.md                # Praktikum 09: IAM, OIDC, PKCE, & RBAC Keycloak
 ├── praktikum-proxmox.md           # Praktikum Konfigurasi Virtualisasi Proxmox VE
 └── uploads/                       # Direktori penyimpanan aset visual / screenshot
     ├── pens-logo.png              # Logo resmi PENS untuk cover dokumen
@@ -68,6 +70,7 @@ laporan-github/
     ├── praktikum-05/              # Screenshot bukti praktikum 05
     ├── praktikum-06/              # Screenshot bukti praktikum 06
     ├── praktikum-07/              # Screenshot bukti praktikum 07
+    ├── praktikum-09/              # Screenshot bukti praktikum 09 (Keycloak & Flask OIDC)
     └── praktikum-proxmox/         # Screenshot bukti konfigurasi Proxmox & WinBox
 ```
 
@@ -79,7 +82,7 @@ laporan-github/
 - **Containerization & Orchestration:** Docker Engine, Docker Compose V2, Alpine Linux, Nginx, Apache HTTPD, Python Flask.
 - **Data Persistence & Management:** PostgreSQL 16, Named Volumes, pgAdmin 4, automated dump/restore shell scripts.
 - **Observability & Logging:** Fluent Bit log forwarder, regex parsing, PostgreSQL JSONB storage, Prometheus v3, cAdvisor, Node Exporter, Grafana.
-- **Security & Networking:** TLS/SSL OpenSSL self-signed certificates, User-defined bridge networks, RBAC (Role-Based Access Control) PostgreSQL read-only users.
+- **Security & Networking:** TLS/SSL OpenSSL self-signed certificates, User-defined bridge networks, RBAC (Role-Based Access Control) PostgreSQL read-only users, IAM & SSO menggunakan Keycloak, OIDC Authorization Code Flow + PKCE `S256`.
 
 ---
 
